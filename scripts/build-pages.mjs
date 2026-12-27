@@ -62,6 +62,8 @@ function rewriteHtmlSubpath(html) {
 function rewriteJsSubpath(js) {
   if (!BASE_PATH) return js;
   return js
+    .replace(/\bhistory:m_e\(\)/g, `history:m_e(${JSON.stringify(BASE_PATH + "/")})`)
+    .replace(/(location\.assign\(\s*["'`])\/(?!\/)(aim|studio|course)(?=[/"'`?#]|$)/g, `$1${BASE_PATH}/$2`)
     .replace(RE_JS_IMPORT, `$1${BASE_PATH}/$2`)
     .replace(RE_JS_STR, `$1${BASE_PATH}/$2`);
 }
@@ -125,6 +127,21 @@ function buildBasePathShim() {
         get:d.get,
         set:function(v){return d.set.call(this,typeof v==="string"?rw(v):v);}
       });
+    }
+  });
+  function rwRoute(u){
+    if(typeof u!=="string"||!u)return u;
+    if(u.indexOf(O+"/")===0){var p=rwRoute(u.slice(O.length));return p===u.slice(O.length)?u:O+p;}
+    if(u[0]!=="/"||u[1]==="/")return u;
+    if(u===B||u.indexOf(B+"/")===0)return u;
+    return B+u;
+  }
+  ["pushState","replaceState"].forEach(function(fn){
+    var orig=history&&history[fn];
+    if(typeof orig==="function"){
+      history[fn]=function(s,t,u){
+        return orig.call(this,s,t,typeof u==="string"?rwRoute(u):u);
+      };
     }
   });
 })();</script>`;
