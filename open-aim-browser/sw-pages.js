@@ -179,7 +179,7 @@ self.addEventListener("fetch", function (event) {
   if (url.origin !== self.location.origin) return;
 
   var pathname = decodeURIComponent(url.pathname);
-  var appPath = BASE_PATH && pathname.startsWith(BASE_PATH)
+  var appPath = BASE_PATH && (pathname === BASE_PATH || pathname.startsWith(BASE_PATH + "/"))
     ? pathname.slice(BASE_PATH.length) || "/"
     : pathname;
 
