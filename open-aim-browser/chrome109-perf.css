@@ -1,0 +1,411 @@
+/* Chrome 109 + Intel HD 4400 Performance & Quality Layer for openVaim / open-aim
+ * Uses zero color-mix(), oklch(), :has(), or backdrop-filter so Chrome 109 (Win7) renders flawlessly.
+ */
+
+html.oa-no-blur,
+html.oa-no-blur *,
+html.oa-no-blur *::before,
+html.oa-no-blur *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.oa-no-blur body {
+  text-rendering: optimizeSpeed;
+}
+
+html.oa-no-blur .es-shell,
+html.oa-no-blur .hall-dialog,
+html.oa-no-blur .gw-panel,
+html.oa-no-blur .aim-video-panel {
+  box-shadow: none !important;
+}
+
+html.oa-no-blur [class*="glow"],
+html.oa-no-blur .es-verdict {
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+html.oa-crisp-scale canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Aspect-ratio framing applied cleanly only to the primary WebGL canvas */
+html[data-oa-aspect="4:3"] canvas.oa-3d-canvas,
+html[data-oa-aspect="16:9"] canvas.oa-3d-canvas,
+html[data-oa-aspect="16:10"] canvas.oa-3d-canvas {
+  object-fit: fill;
+}
+
+/* Floating launcher button — esports sharp rectangle, no pill, solid dark surface */
+#oa-perf-toggle {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2147483640;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid #3a4252;
+  border-left: 3px solid #ff4655;
+  border-radius: 3px;
+  background: #0f141c;
+  color: #f0f3f7;
+  font-family: "Bahnschrift", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  line-height: 1;
+  user-select: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+#oa-perf-toggle:hover {
+  background: #18202c;
+  border-color: #ff4655;
+}
+
+#oa-perf-toggle.oa-locked {
+  border-left-color: #22c55e;
+}
+
+#oa-perf-toggle .oa-dot {
+  width: 7px;
+  height: 7px;
+  background: #ff4655;
+  display: inline-block;
+}
+
+#oa-perf-toggle.oa-locked .oa-dot {
+  background: #22c55e;
+}
+
+/* Live compact / detailed FPS & buffer counter */
+#oa-perf-hud {
+  position: fixed;
+  right: 14px;
+  bottom: 48px;
+  z-index: 2147483639;
+  pointer-events: none;
+  padding: 5px 9px;
+  border: 1px solid #2b3240;
+  border-right: 2px solid #22c55e;
+  border-radius: 2px;
+  background: rgba(11, 15, 22, 0.9);
+  color: #e6ebf2;
+  font-family: "Consolas", "Courier New", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: pre;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#oa-perf-hud[hidden] {
+  display: none !important;
+}
+
+#oa-perf-hud.oa-warn {
+  border-right-color: #f59e0b;
+}
+
+#oa-perf-hud.oa-bad {
+  border-right-color: #ef4444;
+}
+
+/* Settings drawer */
+#oa-perf-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483641;
+  background: rgba(5, 8, 12, 0.65);
+}
+
+#oa-perf-backdrop[hidden] {
+  display: none !important;
+}
+
+#oa-perf-panel {
+  position: fixed;
+  top: 24px;
+  right: 16px;
+  bottom: 24px;
+  width: 390px;
+  max-width: calc(100vw - 24px);
+  z-index: 2147483642;
+  display: flex;
+  flex-direction: column;
+  background: #0d121a;
+  color: #e8edf5;
+  border: 1px solid #2f3848;
+  border-top: 3px solid #ff4655;
+  border-radius: 3px;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.78);
+  font-family: "Bahnschrift", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+#oa-perf-panel[hidden] {
+  display: none !important;
+}
+
+#oa-perf-panel * {
+  box-sizing: border-box;
+}
+
+.oa-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #121822;
+  border-bottom: 1px solid #252d3b;
+}
+
+.oa-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oa-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.oa-subtitle {
+  font-size: 11px;
+  color: #93a0b4;
+}
+
+.oa-close {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #30394a;
+  background: #171f2b;
+  color: #d6dde8;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.oa-close:hover {
+  background: #ff4655;
+  border-color: #ff4655;
+  color: #ffffff;
+}
+
+.oa-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 1-click lock button */
+.oa-lock-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #ff6b77;
+  border-radius: 2px;
+  background: #c82e3b;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.oa-lock-btn:hover {
+  background: #ff4655;
+}
+
+.oa-lock-btn.is-active {
+  background: #166534;
+  border-color: #22c55e;
+}
+
+.oa-lock-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 2px;
+}
+
+.oa-section {
+  border: 1px solid #222a38;
+  background: #111722;
+  padding: 10px 11px;
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.oa-section-title {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ff6b77;
+}
+
+.oa-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.oa-row-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.oa-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #d7deea;
+}
+
+.oa-value {
+  font-family: "Consolas", monospace;
+  font-size: 11px;
+  color: #7dd3fc;
+  font-variant-numeric: tabular-nums;
+}
+
+.oa-help {
+  font-size: 11px;
+  color: #8492a8;
+  line-height: 1.35;
+}
+
+.oa-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.oa-seg button {
+  flex: 1 1 auto;
+  min-width: 52px;
+  padding: 6px 8px;
+  border: 1px solid #2e3748;
+  border-radius: 2px;
+  background: #171f2d;
+  color: #c7d0df;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.oa-seg button:hover {
+  border-color: #55647d;
+  color: #ffffff;
+}
+
+.oa-seg button.is-active {
+  background: #ff4655;
+  border-color: #ff4655;
+  color: #ffffff;
+}
+
+.oa-select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #2e3748;
+  border-radius: 2px;
+  background: #171f2d;
+  color: #e8edf5;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.oa-range {
+  width: 100%;
+  accent-color: #ff4655;
+  cursor: pointer;
+}
+
+.oa-gpu-box {
+  font-family: "Consolas", monospace;
+  font-size: 11px;
+  color: #b7c3d6;
+  background: #0a0f16;
+  border: 1px solid #222a38;
+  padding: 7px 8px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.oa-gpu-box.is-sw {
+  border-color: #f59e0b;
+  color: #fcd34d;
+}
+
+.oa-note {
+  font-size: 11px;
+  color: #93a0b4;
+  background: #0b1018;
+  border-left: 2px solid #3b82f6;
+  padding: 7px 9px;
+  line-height: 1.4;
+}
+
+.oa-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  background: #121822;
+  border-top: 1px solid #252d3b;
+  font-size: 11px;
+  color: #8492a8;
+}
+
+.oa-reload-btn {
+  padding: 5px 10px;
+  border: 1px solid #3c485e;
+  border-radius: 2px;
+  background: #1a2433;
+  color: #e5ebf4;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.oa-reload-btn:hover {
+  border-color: #ff4655;
+  color: #ffffff;
+}
+
+/* Hide toggle button when pointer is locked during active aim round */
+html.oa-pointer-locked #oa-perf-toggle {
+  opacity: 0.25;
+  pointer-events: none;
+}

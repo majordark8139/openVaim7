@@ -1,0 +1,6 @@
+{
+  "name": "OpenAim Web",
+  "description": "Real unkwsr/open-aim (openVaim) running in the browser with streaming GitHub asset caching, Chrome 109 compatibility, resolution scaling, rendering quality controls, and 1-click 60 FPS performance mode for Win7 / Intel HD 4400.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
