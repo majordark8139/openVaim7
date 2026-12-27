@@ -187,7 +187,7 @@ self.addEventListener("fetch", function (event) {
   if (appPath === "/sw.js" || appPath === "/site-manifest.json") return;
 
   // Handle API routes
-  if (appPath.startsWith("/api/local/") || appPath.startsWith("/prod-api/api/v1/val/aimlab/pw/")) {
+  if (appPath.startsWith("/api/local/") || appPath.startsWith("/prod-api/api/v1/public/val/aimlab/pw/")) {
     event.respondWith(
       handleApi(appPath, url, req.method).then(function (resp) {
         return resp || fetch(req);
