@@ -21,6 +21,145 @@ const STUDIO_DIR = path.join(APP_DIR, "studio");
 const EXT_DIR = path.join(ROOT, "open-aim-browser");
 const OUT_DIR = path.join(ROOT, "dist-pages");
 
+// Detect GitHub Pages subpath automatically (e.g. "/openVaim7" for <user>.github.io/openVaim7, "" for root user site)
+function detectBasePath() {
+  if (typeof process.env.PAGES_BASE_PATH === "string") {
+    const p = process.env.PAGES_BASE_PATH.trim().replace(/\/+$/, "");
+    return p === "/" ? "" : p;
+  }
+  const ghRepo = process.env.GITHUB_REPOSITORY || "";
+  if (ghRepo.includes("/")) {
+    const [owner, repo] = ghRepo.split("/");
+    if (repo.toLowerCase() === `${owner.toLowerCase()}.github.io`) return "";
+    return `/${repo}`;
+  }
+  return "";
+}
+const BASE_PATH = detectBasePath();
+const ROOT_PREFIXES = [
+  "_assets","aim-ads","aim-agents","aim-audio","aim-impact","aim-legacy","aim-maps",
+  "aim-occlusion","aim-sprays","aim-tracers","aim-ui","aim-viewmodel","aim-weapons",
+  "aimval","api","assets","basis","fonts","i18n","images","img","local","local-api",
+  "media","next","openaim-ext","prod-api","studio","webp",
+  "icon-aim-192.png","site-aim.webmanifest","site-manifest.json","sw.js",
+];
+const PREFIX_ALT = ROOT_PREFIXES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+const RE_CSS_URL = new RegExp(`url\\(\\s*(["']?)\\/(?!\\/)(${PREFIX_ALT})(?=[/"')?#]|$)`, "g");
+const RE_HTML_ATTR = new RegExp(`(\\b(?:src|href|content|poster)=["'])\\/(?!\\/)(${PREFIX_ALT})(?=[/"'?#]|$)`, "gi");
+const RE_JS_STR = new RegExp(`(["'\`])\\/(?!\\/)(${PREFIX_ALT})(?=[/"'\`?#]|$)`, "g");
+const RE_JS_IMPORT = new RegExp(`(\\bimport\\s*\\(\\s*["'\`])\\/(?!\\/)(${PREFIX_ALT})(?=[/"'\`?#]|$)`, "g");
+
+function rewriteCssSubpath(css) {
+  return BASE_PATH ? css.replace(RE_CSS_URL, `url($1${BASE_PATH}/$2`) : css;
+}
+function rewriteHtmlSubpath(html) {
+  if (!BASE_PATH) return html;
+  return html
+    .replace(RE_HTML_ATTR, `$1${BASE_PATH}/$2`)
+    .replace(RE_CSS_URL, `url($1${BASE_PATH}/$2`)
+    .replace(RE_JS_IMPORT, `$1${BASE_PATH}/$2`);
+}
+function rewriteJsSubpath(js) {
+  if (!BASE_PATH) return js;
+  return js
+    .replace(RE_JS_IMPORT, `$1${BASE_PATH}/$2`)
+    .replace(RE_JS_STR, `$1${BASE_PATH}/$2`);
+}
+
+function buildBasePathShim() {
+  if (!BASE_PATH) return "";
+  const cfg = JSON.stringify({ base: BASE_PATH, prefixes: ROOT_PREFIXES });
+  return `<script>(function(){
+  var C=${cfg},B=C.base,P=C.prefixes,M=Object.create(null);
+  for(var i=0;i<P.length;i++)M[P[i]]=1;
+  var O=location.origin;
+  function rw(u){
+    if(typeof u!=="string"||!u)return u;
+    if(u.indexOf(O+"/")===0){var p=rw(u.slice(O.length));return p===u.slice(O.length)?u:O+p;}
+    if(u[0]!=="/"||u[1]==="/")return u;
+    if(u===B||u.indexOf(B+"/")===0)return u;
+    var rest=u.slice(1),s=rest.search(/[/?#]/),seg=s>=0?rest.slice(0,s):rest;
+    return M[seg]?B+u:u;
+  }
+  window.__OA_BASE_PATH__=B;
+  window.__oaRewriteUrl=rw;
+  var f0=window.fetch;
+  if(typeof f0==="function"){
+    window.fetch=function(input,init){
+      if(typeof input==="string")input=rw(input);
+      else if(input instanceof URL){var nu=rw(input.href);if(nu!==input.href)input=nu;}
+      else if(typeof Request==="function"&&input instanceof Request){
+        var ru=rw(input.url);
+        if(ru!==input.url)input=new Request(ru,input);
+      }
+      return f0.call(this,input,init);
+    };
+  }
+  var xo=XMLHttpRequest&&XMLHttpRequest.prototype&&XMLHttpRequest.prototype.open;
+  if(typeof xo==="function"){
+    XMLHttpRequest.prototype.open=function(m,u){
+      var a=Array.prototype.slice.call(arguments);
+      if(typeof u==="string")a[1]=rw(u);
+      else if(u instanceof URL)a[1]=rw(u.href);
+      return xo.apply(this,a);
+    };
+  }
+  var W0=window.Worker;
+  if(typeof W0==="function"){
+    window.Worker=function(u,o){return new W0(typeof u==="string"?rw(u):u,o);};
+    window.Worker.prototype=W0.prototype;
+  }
+  var sa=Element.prototype.setAttribute;
+  Element.prototype.setAttribute=function(k,v){
+    if(typeof v==="string"&&(k==="src"||k==="href"||k==="poster"||k==="data"))v=rw(v);
+    return sa.call(this,k,v);
+  };
+  [["HTMLImageElement","src"],["HTMLScriptElement","src"],["HTMLLinkElement","href"],["HTMLMediaElement","src"],["HTMLSourceElement","src"],["HTMLIFrameElement","src"]].forEach(function(pair){
+    var Ctor=window[pair[0]];
+    if(!Ctor||!Ctor.prototype)return;
+    var d=Object.getOwnPropertyDescriptor(Ctor.prototype,pair[1]);
+    if(d&&d.set&&d.configurable){
+      Object.defineProperty(Ctor.prototype,pair[1],{
+        configurable:true,
+        enumerable:d.enumerable,
+        get:d.get,
+        set:function(v){return d.set.call(this,typeof v==="string"?rw(v):v);}
+      });
+    }
+  });
+})();</script>`;
+}
+
+function rewriteBundleForSubpath(dir, rel="") {
+  if (!BASE_PATH) return;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    const r = rel ? `${rel}/${e.name}` : e.name;
+    if (e.isDirectory()) {
+      rewriteBundleForSubpath(full, r);
+    } else if (e.isFile()) {
+      if (r === "sw.js" || r === "site-manifest.json" || r === "index.html" || r === "404.html" || r === "aim/index.html") continue;
+      const lower = e.name.toLowerCase();
+      if (lower.endsWith(".css")) {
+        const orig = fs.readFileSync(full, "utf-8");
+        const next = rewriteCssSubpath(orig);
+        if (next !== orig) fs.writeFileSync(full, next);
+      } else if (lower.endsWith(".js") || lower.endsWith(".mjs")) {
+        const orig = fs.readFileSync(full, "utf-8");
+        const next = rewriteJsSubpath(orig);
+        if (next !== orig) fs.writeFileSync(full, next);
+      } else if (lower === "site-aim.webmanifest") {
+        const orig = fs.readFileSync(full, "utf-8");
+        const next = orig
+          .replace(/"start_url"\s*:\s*"\/(?!\/)/g, `"start_url":"${BASE_PATH}/`)
+          .replace(/"scope"\s*:\s*"\/(?!\/)/g, `"scope":"${BASE_PATH}/`)
+          .replace(/"src"\s*:\s*"\/(?!\/)/g, `"src":"${BASE_PATH}/`);
+        if (next !== orig) fs.writeFileSync(full, next);
+      }
+    }
+  }
+}
+
 const enemyRank = require(path.join(APP_DIR, "enemy-rank.js"));
 const drillShuffle = require(path.join(APP_DIR, "drill-shuffle.js"));
 const drillTweaks = require(path.join(APP_DIR, "drill-tweaks.js"));
@@ -293,7 +432,7 @@ const SW_BOOT_SNIPPET = `<script>(function(){
   }
 })();</script>`;
 
-const HEAD_START = SW_BOOT_SNIPPET +
+const HEAD_START = buildBasePathShim() + SW_BOOT_SNIPPET +
   `<script>${noCloseTag(PERF_HEAD_JS, "script")}</script>` +
   LANG_HEAD +
   `<style id="oa-perf-css">${noCloseTag(PERF_CSS, "style")}</style>`;
@@ -307,13 +446,18 @@ aimHtml = aimHtml
   .replace(/<html([^>]*)lang="vi"/i, '<html$1lang="en"')
   .replace(/<link[^>]+i18n\/vi\.css[^>]*>/gi, "")
   .replace(/<title>[^<]*<\/title>/i, "<title>openVaim — open-aim (Chrome 109 / HD 4400 60 FPS)</title>")
-  .replace(/<head[^>]*>/i, (m) => m + HEAD_START)
   .replace(/<\/head>/i, (m) => HEAD_END + m);
 aimHtml = /<\/body>/i.test(aimHtml)
   ? aimHtml.replace(/<\/body>(?![\s\S]*<\/body>)/i, (m) => BODY_END + m)
   : aimHtml + BODY_END;
+aimHtml = rewriteHtmlSubpath(aimHtml)
+  .replace(/<head[^>]*>/i, (m) => m + HEAD_START);
 
 writeFile("aim/index.html", aimHtml);
+if (BASE_PATH) {
+  console.log(`Rewriting static bundle URLs for subpath ${BASE_PATH} ...`);
+  rewriteBundleForSubpath(OUT_DIR);
+}
 
 // Root bootstrap index.html activates Service Worker first so all /_assets & GitHub raw assets resolve cleanly
 const BOOTSTRAP_HTML = `<!doctype html>
@@ -367,4 +511,4 @@ const BOOTSTRAP_HTML = `<!doctype html>
 writeFile("index.html", BOOTSTRAP_HTML);
 writeFile("404.html", BOOTSTRAP_HTML);
 
-console.log(`Done! Generated dist-pages/ with ${baseList.data.length} drills and ${Object.keys(trainingSet.scenes).length} scenes.`);
+console.log(`Done! Generated dist-pages/ (basePath="${BASE_PATH || "/"}") with ${baseList.data.length} drills and ${Object.keys(trainingSet.scenes).length} scenes.`);
